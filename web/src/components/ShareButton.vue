@@ -75,7 +75,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside));
         <path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" stroke="currentColor" stroke-width="2" />
       </svg>
     </button>
-    <div v-if="open" class="menu" role="menu">
+    <div v-if="open" class="menu menu-end" role="menu">
       <button type="button" role="menuitem" @click="copy">{{ copied ? t('share.copied') : t('share.copy') }}</button>
       <a role="menuitem" :href="mailto" @click="close">{{ t('share.email') }}</a>
     </div>
