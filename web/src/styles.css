@@ -669,6 +669,22 @@ fieldset.plain {
   overflow-x: auto;
 }
 
+/* Tab list plus actions (e.g. share) outside the scroll container, so their menus are not clipped. */
+.tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+
+.tabs-bar > .tabs {
+  flex: 1;
+  min-width: 0;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
 .tabs > button,
 .tabs > a {
   font: inherit;
@@ -1199,6 +1215,12 @@ input[type='color'] {
   .menu {
     right: auto;
     left: 0;
+  }
+
+  /* Menus of buttons at the right edge (e.g. share) stay right-aligned, otherwise they leave the screen. */
+  .menu.menu-end {
+    right: 0;
+    left: auto;
   }
 }
 

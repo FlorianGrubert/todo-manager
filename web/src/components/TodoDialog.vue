@@ -240,15 +240,17 @@ async function addComment(): Promise<void> {
   <AppModal :title="isNew ? t('todo.new') : t('todo.edit')" wide @close="emit('close')">
     <p v-if="loading" class="muted">{{ t('common.loading') }}</p>
     <template v-else>
-      <nav v-if="!isNew" class="tabs" role="tablist">
-        <button type="button" role="tab" :aria-selected="tab === 'details'" @click="tab = 'details'">{{ t('todo.tabDetails') }}</button>
-        <button type="button" role="tab" :aria-selected="tab === 'comments'" @click="tab = 'comments'">
-          {{ t('todo.tabComments') }}<span v-if="todo?.commentCount" class="count">{{ todo.commentCount }}</span>
-        </button>
-        <button type="button" role="tab" :aria-selected="tab === 'history'" @click="tab = 'history'">{{ t('todo.tabHistory') }}</button>
-        <span class="spacer" />
+      <!-- The share menu must not sit inside the scrollable tab list, it would be clipped there. -->
+      <div v-if="!isNew" class="tabs-bar">
+        <nav class="tabs" role="tablist">
+          <button type="button" role="tab" :aria-selected="tab === 'details'" @click="tab = 'details'">{{ t('todo.tabDetails') }}</button>
+          <button type="button" role="tab" :aria-selected="tab === 'comments'" @click="tab = 'comments'">
+            {{ t('todo.tabComments') }}<span v-if="todo?.commentCount" class="count">{{ todo.commentCount }}</span>
+          </button>
+          <button type="button" role="tab" :aria-selected="tab === 'history'" @click="tab = 'history'">{{ t('todo.tabHistory') }}</button>
+        </nav>
         <ShareButton v-if="todo" :todo-id="todo.id" :title="todo.title" />
-      </nav>
+      </div>
 
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
       <p v-if="changedElsewhere" class="alert alert-info" role="status">{{ t('todo.changedElsewhere') }}</p>

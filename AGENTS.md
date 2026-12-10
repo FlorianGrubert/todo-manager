@@ -5,7 +5,8 @@
 - The database backend is flexible to support SQLite or PostgreSQL. You can switch in Runtime from SQLite to PostgreSQL but not the other way around.
 
 # Translations
-- The application is provided in german and english. Maintain bouth languages when updating texts.
+- The application is provided in german and english. Maintain both languages when updating texts.
+- The development language is english.
 
 # Documentation
 - Requirements documentation is written in "documentation/overall-requirements.md".
@@ -27,3 +28,9 @@
 - Before you finish: documentation updated, version(s) bumped, build rebuilt
   and committed, German translations added, tests/linter run.
 - Never commit your your changes to git automatically. I want to review of changes before being commited.
+- If you want to do majore architecture changes, present and recommend options but ask before implementing these.
+
+# Security
+- Follow the OWASP Security rules.
+- When importing node modules, ensure these are maintained and check for known security issues. If there are, check for updates or ask how to proceed.
+- Always follow a zero trust strategy in all endpoints.
