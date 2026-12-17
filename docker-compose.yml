@@ -1,0 +1,66 @@
+# FG To-Do-Manager with PostgreSQL
+#
+#   cp .env.example .env      # set at least POSTGRES_PASSWORD and BASE_URL
+#   docker compose up -d --build
+#   docker compose exec app node server/dist/scripts/setup.js --email admin@example.com --name "Administrator"
+#
+# Values from .env are used both for variable substitution below and as
+# application configuration. DB_CLIENT, DATABASE_URL, HOST and PORT are set here.
+
+services:
+  db:
+    # Pinned by version and digest; update both together.
+    image: postgres:18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-todo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-todo_manager}
+    volumes:
+      # PostgreSQL 18+: data lives in /var/lib/postgresql/<major>/docker
+      - db-data:/var/lib/postgresql
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # No published port: the database is only reachable by the app container.
+
+  app:
+    build: .
+    image: fg-todo-manager:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_CLIENT: pg
+      DATABASE_URL: postgres://${POSTGRES_USER:-todo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-todo_manager}
+      HOST: 0.0.0.0
+      PORT: "3000"
+    ports:
+      # Bound to localhost by default (operation behind a reverse proxy).
+      # Set APP_BIND=0.0.0.0 in .env to expose the port on all interfaces.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    networks:
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  db-data:
+
+networks:
+  backend:
