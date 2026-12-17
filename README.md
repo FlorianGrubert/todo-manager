@@ -55,6 +55,53 @@ npm start
 
 Die Anwendung ist anschließend unter `BASE_URL` erreichbar (standardmäßig `http://localhost:3000`).
 
+## Betrieb mit Docker
+
+Alternativ zur Installation mit Node.js laufen Anwendung und PostgreSQL (Version 18) als Docker-Container. Voraussetzung sind Docker und Docker Compose (ab 2.24).
+
+```bash
+git clone <repository-url> todo-manager
+cd todo-manager
+cp .env.example .env
+```
+
+In `.env` mindestens `POSTGRES_PASSWORD` (nur Buchstaben, Ziffern, `-` und `_`) und `BASE_URL` setzen. Alle übrigen Einstellungen aus [Konfiguration](#konfiguration) gelten ebenso; `DB_CLIENT`, `DATABASE_URL`, `HOST` und `PORT` setzt `docker-compose.yml` selbst. Zusätzliche Variablen:
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | – | Passwort des Datenbankbenutzers (Pflicht) |
+| `POSTGRES_USER` | `todo` | Datenbankbenutzer |
+| `POSTGRES_DB` | `todo_manager` | Datenbankname |
+| `APP_PORT` | `3000` | Port, unter dem die Anwendung auf dem Host erreichbar ist |
+| `APP_BIND` | `127.0.0.1` | Netzwerkschnittstelle des Ports; `127.0.0.1` für einen Reverse Proxy auf demselben Host, `0.0.0.0` für alle Schnittstellen |
+
+Container bauen und starten, danach den ersten Systemadministrator anlegen:
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker compose exec app node server/dist/scripts/setup.js --email admin@example.com --name "Administrator"
+```
+
+Das Datenbankschema wird beim Start der Anwendung automatisch angelegt bzw. aktualisiert. Die Datenbank liegt im Docker-Volume `db-data` und ist von außen nicht erreichbar. Der Anwendungs-Container läuft als unprivilegierter Benutzer mit schreibgeschütztem Dateisystem.
+
+Update:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Datensicherung der Datenbank:
+
+```bash
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql
+```
+
+Für den Produktivbetrieb wird wie bei der Installation ohne Docker ein Reverse Proxy mit TLS vorgeschaltet (siehe [Betrieb hinter einem Reverse Proxy](#betrieb-hinter-einem-reverse-proxy)); dort `TRUST_PROXY=true` setzen.
+
 ## Erste Schritte
 
 1. Als Systemadministrator anmelden.

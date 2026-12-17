@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/dist-check/**', '**/node_modules/**', '**/coverage/**', 'data/**', 'server/data/**'],
+    ignores: ['**/dist/**', '**/dist-check/**', '**/node_modules/**', '**/coverage/**', 'data/**', 'server/data/**', '.claude/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
