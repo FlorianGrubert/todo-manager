@@ -1,6 +1,12 @@
 # FG To-Do-Manager – container image
 # Build:  docker build -t fg-todo-manager .
 # Usage with PostgreSQL: see docker-compose.yml and README.md
+#
+# Optional build secrets, only mounted during "npm ci" and never stored in the image:
+#   npmrc     npm configuration for a private registry (e.g. Nexus);
+#             without it, the public npm registry is used
+#   extra_ca  additional trusted CA certificates (PEM), e.g. of a company CA;
+#             without it, Node.js only prints a warning that the file is missing
 
 # Base image pinned by version and digest; update both together.
 ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
@@ -13,7 +19,10 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY web/package.json web/
-RUN npm ci --no-audit --no-fund
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    --mount=type=secret,id=extra_ca,target=/run/secrets/extra_ca.pem \
+    NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca.pem \
+    npm ci --no-audit --no-fund
 
 COPY tsconfig.base.json ./
 COPY shared/ shared/
@@ -28,7 +37,10 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY web/package.json web/
-RUN npm ci --omit=dev --no-audit --no-fund \
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    --mount=type=secret,id=extra_ca,target=/run/secrets/extra_ca.pem \
+    NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca.pem \
+    npm ci --omit=dev --no-audit --no-fund \
  && npm cache clean --force
 
 # ---------- Runtime stage ----------

@@ -262,7 +262,7 @@ Ergänzend zu den Abschnitten oben gelten folgende, mit dem Auftraggeber abgesti
 - Live-Aktualisierung über Server-Sent Events; Ereignisse enthalten nur IDs, Inhalte werden über die rechtegeprüfte API nachgeladen
 - E-Mail-Versand über SMTP; für Tests kann der Versand ins Server-Log umgeleitet werden
 - Zeitstempel werden in UTC gespeichert, Fälligkeitsdaten als Kalenderdatum; Erinnerungen werden stündlich geprüft
-- Betrieb wahlweise direkt mit Node.js oder als Docker-Container: `Dockerfile` (mehrstufiger Build, Laufzeit als unprivilegierter Benutzer, Healthcheck über `/api/health`) und `docker-compose.yml` mit Anwendung und PostgreSQL; die Datenbank ist nur im internen Docker-Netz erreichbar, der Anwendungsport standardmäßig nur auf `127.0.0.1`. Basis-Images (Node.js 24, PostgreSQL 18) sind mit Version und Digest fest angegeben; die Tests gegen PostgreSQL laufen mit derselben Version
+- Betrieb wahlweise direkt mit Node.js oder als Docker-Container: `Dockerfile` (mehrstufiger Build, Laufzeit als unprivilegierter Benutzer, Healthcheck über `/api/health`) und `docker-compose.yml` mit Anwendung und PostgreSQL; die Datenbank ist nur im internen Docker-Netz erreichbar, der Anwendungsport standardmäßig nur auf `127.0.0.1`. Basis-Images (Node.js 24, PostgreSQL 18) sind mit Version und Digest fest angegeben; die Tests gegen PostgreSQL laufen mit derselben Version. Für Umgebungen ohne direkten Internetzugang lässt sich beim Build optional eine eigene npm-Registry über das Build-Secret `npmrc` und eine firmeneigene CA über das Build-Secret `extra_ca` angeben; Zugangsdaten werden nicht im Image gespeichert
 
 ## 15. Ergänzende Anforderungsdokumente
 

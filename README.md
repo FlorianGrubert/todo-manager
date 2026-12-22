@@ -100,6 +100,104 @@ Datensicherung der Datenbank:
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql
 ```
 
+### Build hinter einem Proxy oder mit eigener npm-Registry (Nexus)
+
+Nur nötig, wenn der Docker-Host keinen direkten Internetzugang hat. Ohne diese Einstellungen wird die öffentliche npm-Registry verwendet.
+
+**Proxy:** In `~/.docker/config.json` des Benutzers eintragen, der den Build startet. Docker gibt die Werte an Builds und an neu erstellte Container weiter. Hosts, die ohne Proxy erreichbar sind (z. B. Nexus), gehören in `noProxy`:
+
+```json
+{
+  "proxies": {
+    "default": {
+      "httpProxy": "http://proxy.example.com:8080",
+      "httpsProxy": "http://proxy.example.com:8080",
+      "noProxy": "localhost,127.0.0.1,db,nexus.example.com"
+    }
+  }
+}
+```
+
+Unter Windows liegt die Datei in `%USERPROFILE%\.docker\config.json`; wird der Build in einem WSL-Terminal gestartet, gilt die Datei im dortigen Home-Verzeichnis.
+
+Alternativ lässt sich der Proxy nur für den Build dieser Anwendung in `docker-compose.override.yml` angeben (Datei im Programmverzeichnis anlegen, siehe auch npm-Registry unten):
+
+```yaml
+services:
+  app:
+    build:
+      args:
+        HTTP_PROXY: http://proxy.example.com:8080
+        HTTPS_PROXY: http://proxy.example.com:8080
+        NO_PROXY: localhost,127.0.0.1,nexus.example.com
+```
+
+Läuft der Proxy auf dem Docker-Host selbst, unter Docker Desktop `host.docker.internal` statt `127.0.0.1` als Adresse verwenden.
+
+Die Basis-Images (Node.js, PostgreSQL) lädt der Docker-Dienst selbst; er benötigt den Proxy zusätzlich in `/etc/docker/daemon.json` (danach Docker neu starten; bei Docker Desktop stattdessen in den Einstellungen unter **Resources → Proxies**):
+
+```json
+{
+  "proxies": {
+    "http-proxy": "http://proxy.example.com:8080",
+    "https-proxy": "http://proxy.example.com:8080",
+    "no-proxy": "localhost,127.0.0.1,nexus.example.com"
+  }
+}
+```
+
+**npm-Registry:** Eine npm-Konfiguration außerhalb des Programmverzeichnisses anlegen, z. B. `/etc/todo-manager/npmrc`, und nur für den Benutzer lesbar machen, der den Build startet. Die zweite Zeile entfällt bei anonymem Lesezugriff:
+
+```ini
+registry=https://nexus.example.com/repository/npm-group/
+//nexus.example.com/repository/npm-group/:_auth=<Base64 von benutzer:passwort>
+```
+
+Im Programmverzeichnis die Datei `docker-compose.override.yml` anlegen oder ergänzen. Docker Compose lädt sie automatisch; sie wird nicht versioniert. Ein vorhandener Block `args` bleibt neben `secrets` unter `build` stehen:
+
+```yaml
+services:
+  app:
+    build:
+      secrets:
+        - npmrc
+
+secrets:
+  npmrc:
+    file: /etc/todo-manager/npmrc
+```
+
+**Eigene Zertifizierungsstelle (CA):** Nur nötig, wenn Nexus oder der Proxy Zertifikate einer firmeneigenen CA verwendet (Fehlermeldung z. B. `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` oder `SELF_SIGNED_CERT_IN_CHAIN`). Die Root-CA und alle Zwischenzertifikate untereinander im PEM-Format in einer Datei ablegen, z. B. `/etc/todo-manager/ca.pem`. Vertraut der Docker-Host der CA bereits, kann stattdessen sein CA-Bundle angegeben werden (Debian/Ubuntu: `/etc/ssl/certs/ca-certificates.crt`, RHEL: `/etc/pki/tls/certs/ca-bundle.crt`). `docker-compose.override.yml` um das Secret `extra_ca` ergänzen:
+
+```yaml
+services:
+  app:
+    build:
+      secrets:
+        - npmrc
+        - extra_ca
+
+secrets:
+  npmrc:
+    file: /etc/todo-manager/npmrc
+  extra_ca:
+    file: /etc/todo-manager/ca.pem
+```
+
+Die CA gilt nur für den Build, nicht für die laufende Anwendung. Ohne dieses Secret erscheint beim Build die Warnung `Ignoring extra certs from ...`; sie kann ignoriert werden.
+
+Danach wie gewohnt `docker compose up -d --build` ausführen. Die Zugangsdaten stehen nur während der Paketinstallation zur Verfügung und werden nicht im Image gespeichert.
+
+Das Paket `better-sqlite3` lädt bei der Installation zusätzlich eine Binärdatei von GitHub. Der Proxy muss dafür `github.com` und `release-assets.githubusercontent.com` erlauben. Schlägt der Download fehl, bricht der Build mit `gyp ERR! find Python` ab. Python muss nicht installiert werden; die Ursache steht weiter oben in der Zeile `prebuild-install warn install`:
+
+| Meldung | Ursache |
+| --- | --- |
+| `Request timed out` | Der Build verwendet keinen Proxy und erreicht GitHub nicht direkt |
+| `tunneling socket could not be established` | Proxy-Adresse oder Port falsch, oder der Proxy lehnt die Verbindung ab (`statusCode=403`: gesperrt, `407`: Anmeldung nötig) |
+| Zertifikatsfehler | Die CA des Proxys fehlt in `extra_ca` |
+
+### Produktivbetrieb mit Docker
+
 Für den Produktivbetrieb wird wie bei der Installation ohne Docker ein Reverse Proxy mit TLS vorgeschaltet (siehe [Betrieb hinter einem Reverse Proxy](#betrieb-hinter-einem-reverse-proxy)); dort `TRUST_PROXY=true` setzen.
 
 ## Erste Schritte

@@ -54,6 +54,9 @@ coverage/
 .env.*
 !.env.example
 
+# Local Docker Compose overrides (e.g. private npm registry)
+docker-compose.override.yml
+
 # Editors & IDEs
 .vscode/*
 !.vscode/settings.json
