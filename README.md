@@ -151,6 +151,25 @@ secrets:
     file: /etc/todo-manager/npmrc
 ```
 
+**Eigene Zertifizierungsstelle (CA):** Nur nötig, wenn Nexus oder der Proxy Zertifikate einer firmeneigenen CA verwendet (Fehlermeldung z. B. `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` oder `SELF_SIGNED_CERT_IN_CHAIN`). Die Root-CA und alle Zwischenzertifikate untereinander im PEM-Format in einer Datei ablegen, z. B. `/etc/todo-manager/ca.pem`. Vertraut der Docker-Host der CA bereits, kann stattdessen sein CA-Bundle angegeben werden (Debian/Ubuntu: `/etc/ssl/certs/ca-certificates.crt`, RHEL: `/etc/pki/tls/certs/ca-bundle.crt`). `docker-compose.override.yml` um das Secret `extra_ca` ergänzen:
+
+```yaml
+services:
+  app:
+    build:
+      secrets:
+        - npmrc
+        - extra_ca
+
+secrets:
+  npmrc:
+    file: /etc/todo-manager/npmrc
+  extra_ca:
+    file: /etc/todo-manager/ca.pem
+```
+
+Die CA gilt nur für den Build, nicht für die laufende Anwendung. Ohne dieses Secret erscheint beim Build die Warnung `Ignoring extra certs from ...`; sie kann ignoriert werden.
+
 Danach wie gewohnt `docker compose up -d --build` ausführen. Die Zugangsdaten stehen nur während der Paketinstallation zur Verfügung und werden nicht im Image gespeichert.
 
 Das Paket `better-sqlite3` lädt bei der Installation zusätzlich eine Binärdatei von GitHub. Der Proxy muss dafür `github.com` und `release-assets.githubusercontent.com` erlauben.
