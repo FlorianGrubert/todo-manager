@@ -1,6 +1,10 @@
 # FG To-Do-Manager – container image
 # Build:  docker build -t fg-todo-manager .
 # Usage with PostgreSQL: see docker-compose.yml and README.md
+#
+# Optional build secret "npmrc": npm configuration for a private registry
+# (e.g. Nexus). It is only mounted during "npm ci" and never stored in the image.
+# Without it, the public npm registry is used.
 
 # Base image pinned by version and digest; update both together.
 ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
@@ -13,7 +17,8 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY web/package.json web/
-RUN npm ci --no-audit --no-fund
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    npm ci --no-audit --no-fund
 
 COPY tsconfig.base.json ./
 COPY shared/ shared/
@@ -28,7 +33,8 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY web/package.json web/
-RUN npm ci --omit=dev --no-audit --no-fund \
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    npm ci --omit=dev --no-audit --no-fund \
  && npm cache clean --force
 
 # ---------- Runtime stage ----------

@@ -100,6 +100,63 @@ Datensicherung der Datenbank:
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql
 ```
 
+### Build hinter einem Proxy oder mit eigener npm-Registry (Nexus)
+
+Nur nötig, wenn der Docker-Host keinen direkten Internetzugang hat. Ohne diese Einstellungen wird die öffentliche npm-Registry verwendet.
+
+**Proxy:** In `~/.docker/config.json` des Benutzers eintragen, der den Build startet. Docker gibt die Werte an Builds und an neu erstellte Container weiter. Hosts, die ohne Proxy erreichbar sind (z. B. Nexus), gehören in `noProxy`:
+
+```json
+{
+  "proxies": {
+    "default": {
+      "httpProxy": "http://proxy.example.com:8080",
+      "httpsProxy": "http://proxy.example.com:8080",
+      "noProxy": "localhost,127.0.0.1,db,nexus.example.com"
+    }
+  }
+}
+```
+
+Die Basis-Images (Node.js, PostgreSQL) lädt der Docker-Dienst selbst; er benötigt den Proxy zusätzlich in `/etc/docker/daemon.json` (danach Docker neu starten):
+
+```json
+{
+  "proxies": {
+    "http-proxy": "http://proxy.example.com:8080",
+    "https-proxy": "http://proxy.example.com:8080",
+    "no-proxy": "localhost,127.0.0.1,nexus.example.com"
+  }
+}
+```
+
+**npm-Registry:** Eine npm-Konfiguration außerhalb des Programmverzeichnisses anlegen, z. B. `/etc/todo-manager/npmrc`, und nur für den Benutzer lesbar machen, der den Build startet. Die zweite Zeile entfällt bei anonymem Lesezugriff:
+
+```ini
+registry=https://nexus.example.com/repository/npm-group/
+//nexus.example.com/repository/npm-group/:_auth=<Base64 von benutzer:passwort>
+```
+
+Im Programmverzeichnis die Datei `docker-compose.override.yml` anlegen. Docker Compose lädt sie automatisch; sie wird nicht versioniert:
+
+```yaml
+services:
+  app:
+    build:
+      secrets:
+        - npmrc
+
+secrets:
+  npmrc:
+    file: /etc/todo-manager/npmrc
+```
+
+Danach wie gewohnt `docker compose up -d --build` ausführen. Die Zugangsdaten stehen nur während der Paketinstallation zur Verfügung und werden nicht im Image gespeichert.
+
+Das Paket `better-sqlite3` lädt bei der Installation zusätzlich eine Binärdatei von GitHub. Der Proxy muss dafür `github.com` und `release-assets.githubusercontent.com` erlauben.
+
+### Produktivbetrieb mit Docker
+
 Für den Produktivbetrieb wird wie bei der Installation ohne Docker ein Reverse Proxy mit TLS vorgeschaltet (siehe [Betrieb hinter einem Reverse Proxy](#betrieb-hinter-einem-reverse-proxy)); dort `TRUST_PROXY=true` setzen.
 
 ## Erste Schritte
